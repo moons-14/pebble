@@ -2644,7 +2644,7 @@ func (wfe *WebFrontEndImpl) updateChallenge(
 				acme.MalformedProblem("ancestorDomain is forbidden for IP address identifier"), response)
 			return
 		}
-		if !strings.HasSuffix(targetIdent.Type, ("." + chalResp.AncestorDomain)) {
+		if !strings.HasSuffix(strings.TrimPrefix(targetIdent.Value, "*."), "."+chalResp.AncestorDomain) {
 			wfe.sendError(acme.MalformedProblem(
 				fmt.Sprintf("requested AncestorDomain %s is not subdomain of requested ident %s",
 					chalResp.AncestorDomain, targetIdent.Value)), response)
