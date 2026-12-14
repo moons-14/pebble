@@ -251,18 +251,15 @@ func TestValidateDNSPersist01(t *testing.T) {
 			expectDetailSubstr: `malformed persistUntil timestamp "not-a-unix-timestamp"`,
 		},
 		{
-			name:               "duplicate unknown parameter is malformed",
-			challTXTRecords:    []string{"authority.example;accountdigest=sha-256/5SQm7n6tPh2-PlLbCKGnViTXX5z19SCN4cPGQHSk-kw;foo=bar;foo=baz"},
-			expectErr:          true,
-			expectErrType:      malformedErr,
-			expectDetailSubstr: `duplicate parameter "foo"`,
+			name:            "duplicate unknown parameter is ignored",
+			challTXTRecords: []string{"authority.example;accountdigest=sha-256/5SQm7n6tPh2-PlLbCKGnViTXX5z19SCN4cPGQHSk-kw;foo=bar;foo=baz"},
 		},
 		{
 			name:               "duplicate parameter is case-insensitive",
-			challTXTRecords:    []string{"authority.example;accountdigest=sha-256/5SQm7n6tPh2-PlLbCKGnViTXX5z19SCN4cPGQHSk-kw; foo=a; Foo=B"},
+			challTXTRecords:    []string{"authority.example;accountdigest=sha-256/5SQm7n6tPh2-PlLbCKGnViTXX5z19SCN4cPGQHSk-kw; policy=wildcard; POLICY=wildcard"},
 			expectErr:          true,
 			expectErrType:      malformedErr,
-			expectDetailSubstr: `duplicate parameter "Foo"`,
+			expectDetailSubstr: `duplicate parameter "POLICY"`,
 		},
 		{
 			name:               "persistUntil with a sign is malformed",

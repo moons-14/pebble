@@ -630,10 +630,15 @@ func parseDNSPersistIssueValues(issuerDomainName string, paramsRaw []string) (*d
 			return nil, fmt.Errorf("malformed parameter %q, empty tag", param)
 		}
 		canonicalTag := strings.ToLower(tag)
-		if seenTags[canonicalTag] {
-			return nil, fmt.Errorf("duplicate parameter %q", tag)
+		// only recognized parameters must not repeat; unknown ones are ignored,
+		// including repeats (dns-persist-04 Section 4.1 item 1)
+		switch canonicalTag {
+		case "accountdigest", "policy", "persistuntil":
+			if seenTags[canonicalTag] {
+				return nil, fmt.Errorf("duplicate parameter %q", tag)
+			}
+			seenTags[canonicalTag] = true
 		}
-		seenTags[canonicalTag] = true
 		// Ensure values contain no whitespace/control/non-ASCII characters.
 		for _, r := range value {
 			if (r >= 0x21 && r <= 0x3A) || (r >= 0x3C && r <= 0x7E) {
