@@ -265,6 +265,13 @@ func TestValidateDNSPersist01(t *testing.T) {
 			expectDetailSubstr: `duplicate parameter "Foo"`,
 		},
 		{
+			name:               "persistUntil with a sign is malformed",
+			challTXTRecords:    []string{"authority.example;accountdigest=sha-256/5SQm7n6tPh2-PlLbCKGnViTXX5z19SCN4cPGQHSk-kw;persistUntil=+4102444800"},
+			expectErr:          true,
+			expectErrType:      malformedErr,
+			expectDetailSubstr: `malformed persistUntil timestamp "+4102444800"`,
+		},
+		{
 			name:               "missing issuer-domain-name record is ignored",
 			challTXTRecords:    []string{";accountdigest=sha-256/5SQm7n6tPh2-PlLbCKGnViTXX5z19SCN4cPGQHSk-kw"},
 			expectErr:          true,

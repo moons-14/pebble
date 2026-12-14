@@ -664,8 +664,9 @@ func parseDNSPersistIssueValues(issuerDomainName string, paramsRaw []string) (*d
 			}
 			result.policy = value
 		case "persistuntil":
+			// digits only, no sign (dns-persist-04 Section 4.1 item 5)
 			persistUntilVal, err := strconv.ParseInt(value, 10, 64)
-			if err != nil || persistUntilVal < 0 {
+			if err != nil || strings.TrimLeft(value, "0123456789") != "" {
 				return nil, fmt.Errorf("malformed persistUntil timestamp %q", value)
 			}
 			persistUntil := time.Unix(persistUntilVal, 0).UTC()
