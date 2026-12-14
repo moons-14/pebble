@@ -191,25 +191,33 @@ func (va VAImpl) processTasks() {
 	}
 }
 
-func (va VAImpl) firstError(results chan *core.ValidationRecord) *acme.ProblemDetails {
+func (va VAImpl) firstError(results chan *core.ValidationRecord) (*acme.ProblemDetails, *time.Time) {
+	var persistUntil *time.Time // earliest persistUntil relied on
 	for i := 0; i < concurrentValidations; i++ {
 		result := <-results
 		if result.Error != nil {
-			return result.Error
+			return result.Error, nil
+		}
+		if result.PersistUntil != nil && (persistUntil == nil || result.PersistUntil.Before(*persistUntil)) {
+			persistUntil = result.PersistUntil
 		}
 	}
-	return nil
+	return nil, persistUntil
 }
 
 // setAuthzValid updates an authorization and an associated challenge to be
 // status valid. The authorization expiry is updated to now plus the configured
 // `validAuthzExpire` duration.
-func (va VAImpl) setAuthzValid(authz *core.Authorization, chal *core.Challenge) {
+func (va VAImpl) setAuthzValid(authz *core.Authorization, chal *core.Challenge, persistUntil *time.Time) {
 	authz.Lock()
 	defer authz.Unlock()
 	// Update the authz expiry for the new validity period
 	now := time.Now().UTC()
 	authz.ExpiresDate = now.Add(validAuthzExpire)
+	// dns-persist-04 Section 4.1 item 5: expires MUST NOT be later than persistUntil
+	if persistUntil != nil && persistUntil.Before(authz.ExpiresDate) {
+		authz.ExpiresDate = *persistUntil
+	}
 	authz.Expires = authz.ExpiresDate.Format(time.RFC3339)
 	// Update the authz status
 	authz.Status = acme.StatusValid
@@ -279,7 +287,7 @@ func (va VAImpl) process(task *vaTask) {
 		go va.performValidation(task, results)
 	}
 
-	err := va.firstError(results)
+	err, persistUntil := va.firstError(results)
 	// If one of the results was an error, the challenge fails
 	if err != nil {
 		va.setAuthzInvalid(authz, chal, err)
@@ -290,7 +298,7 @@ func (va VAImpl) process(task *vaTask) {
 	}
 
 	// If there was no error, then the challenge succeeded and the authz is valid
-	va.setAuthzValid(authz, chal)
+	va.setAuthzValid(authz, chal, persistUntil)
 	va.log.Printf("authz %s set VALID by completed challenge %s", authz.ID, chal.ID)
 }
 
@@ -828,6 +836,7 @@ func (va VAImpl) validateDNSPersist01(task *vaTask) *core.ValidationRecord {
 				receivedIssuer, result.ValidatedAt.Format(time.RFC3339), params.persistUntil.Format(time.RFC3339)))
 			continue
 		}
+		result.PersistUntil = params.persistUntil
 		return result
 	}
 

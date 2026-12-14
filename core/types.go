@@ -199,6 +199,8 @@ type ValidationRecord struct {
 	URL         string
 	Error       *acme.ProblemDetails
 	ValidatedAt time.Time
+	// PersistUntil of the dns-persist-01 record relied on, if any
+	PersistUntil *time.Time
 }
 
 // CertID represents a unique identifier (CertID) for a certificate as per the
