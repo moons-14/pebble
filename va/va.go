@@ -669,7 +669,9 @@ func parseDNSPersistIssueValues(issuerDomainName string, paramsRaw []string) (*d
 			if err != nil || strings.TrimLeft(value, "0123456789") != "" {
 				return nil, fmt.Errorf("malformed persistUntil timestamp %q", value)
 			}
-			persistUntil := time.Unix(persistUntilVal, 0).UTC()
+			// time.Unix overflows above this (about 292 billion years from now)
+			const maxUnix = 1<<63 - 1 - 62135596800
+			persistUntil := time.Unix(min(persistUntilVal, maxUnix), 0).UTC()
 			result.persistUntil = &persistUntil
 		}
 	}
